@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Renk seçici</title>
+<style>
+  :root{
+    --bg:#ffffff; --text:#202124; --sub:#5f6368; --line:#dadce0; --page:#ffffff;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{ --bg:#1f1f1f; --text:#e8eaed; --sub:#9aa0a6; --line:#3c4043; --page:#1f1f1f; }
+  }
+  *{box-sizing:border-box}
+  body{margin:0;padding:40px 16px;background:var(--page);font-family:Arial,sans-serif;color:var(--text);display:flex;justify-content:center}
+  .card{width:100%;max-width:652px;background:var(--bg);border:1px solid var(--line);border-radius:8px;overflow:hidden;padding-bottom:16px}
+
+  /* Başlık */
+  .head{height:56px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 8px 0 16px}
+  .head h2{margin:0;font-family:"Google Sans",Roboto,Arial,sans-serif;font-weight:400;font-size:20px}
+  .share{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;cursor:pointer;color:var(--sub);border:none;background:none}
+  .share:hover{background:rgba(127,127,127,.12)}
+  .share svg{fill:currentColor}
+
+  /* Önizleme + palet */
+  .top{display:table;width:100%}
+  .swatch{display:table-cell;width:204px;height:228px}
+  .palette-cell{display:table-cell;height:228px}
+  .palette{position:relative;height:228px;width:100%}
+  .palette canvas{display:block;width:100%;height:100%;touch-action:none;user-select:none;cursor:crosshair}
+  .pthumb{position:absolute;width:20px;height:20px;border:2px solid #fff;border-radius:50%;transform:translate(-50%,-50%);cursor:pointer;z-index:10;box-shadow:0 0 0 1px rgba(0,0,0,.15)}
+
+  /* Ton kaydırıcısı */
+  .hue{margin:0 16px;height:52px;position:relative;touch-action:none;cursor:pointer;outline:none}
+  .hue-track{position:absolute;top:21px;left:0;right:0;height:8px;border-radius:20px;
+    background:linear-gradient(to right,hsl(0,100%,50%),hsl(60,100%,50%),hsl(120,100%,50%),hsl(180,100%,50%),hsl(240,100%,50%),hsl(300,100%,50%),hsl(360,100%,50%))}
+  .hthumb{position:absolute;top:15px;width:20px;height:20px;margin-left:-10px;border:2px solid #fff;border-radius:50%;z-index:10;box-shadow:0 0 0 1px rgba(0,0,0,.15)}
+  .hue:focus-visible .hthumb{box-shadow:0 0 0 3px rgba(138,180,248,.7)}
+
+  /* Değer alanları */
+  .fields{width:95%;margin:auto}
+  .field{position:relative}
+  .box{border:1px solid var(--line);border-radius:5px;height:36px;margin:5px auto;position:relative}
+  .label{position:absolute;top:0;z-index:2;width:35px;background:var(--bg);font-size:12px;text-align:center;color:var(--text);user-select:none}
+  .hex .label{left:50%;transform:translate(-50%,-45%)}
+  .hex .box{width:98.4%}
+  .row{display:flex}
+  .row .field{width:25%}
+  .row .label{left:20%;transform:translate(-50%,-45%)}
+  .row .box{width:93%}
+  .box input{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:78%;border:none;outline:none;background:var(--bg);color:var(--text);font-family:Arial,sans-serif;font-size:12px;letter-spacing:.15px}
+  .hex input{text-align:center}
+  .box:focus-within{border-color:#8ab4f8}
+  .box.err{border-color:#f28b82}
+  .copy{position:absolute;right:8px;top:2px;width:34px;height:30px;display:grid;place-items:center;cursor:pointer;border:none;background:none;color:var(--sub);border-radius:4px}
+  .copy:hover{background:rgba(127,127,127,.12)}
+  .copy svg{width:20px;height:20px;fill:currentColor}
+  .copy .done{display:none}
+  .copy.ok .done{display:block}
+  .copy.ok .cp{display:none}
+
+  @media (max-width:560px){
+    .swatch{width:30%}
+    .row{flex-wrap:wrap}
+    .row .field{width:50%;margin-top:8px}
+  }
+</style>
+</head>
+<body>
+
+<div class="card">
+  <div class="head">
+    <h2>Renk seçici</h2>
+    <button class="share" id="share" aria-label="Paylaş" title="Paylaş">
+      <svg width="24" height="24" viewBox="0 0 24 24"><path d="M18 16.08c-.76 0-1.44.3-1.96.77L8.91 12.7c.05-.23.09-.46.09-.7s-.04-.47-.09-.7l7.05-4.11c.54.5 1.25.81 2.04.81 1.66 0 3-1.34 3-3s-1.34-3-3-3-3 1.34-3 3c0 .24.04.47.09.7L8.04 9.81C7.5 9.31 6.79 9 6 9c-1.66 0-3 1.34-3 3s1.34 3 3 3c.79 0 1.5-.31 2.04-.81l7.12 4.16c-.05.21-.08.43-.08.65 0 1.61 1.31 2.92 2.92 2.92 1.61 0 2.92-1.31 2.92-2.92s-1.31-2.92-2.92-2.92z"/></svg>
+    </button>
+  </div>
+
+  <div class="top">
+    <div class="swatch" id="swatch"></div>
+    <div class="palette-cell">
+      <div class="palette" id="palette">
+        <div class="pthumb" id="pthumb"></div>
+        <canvas id="canvas"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <div class="hue" id="hue" role="slider" tabindex="0" aria-label="Renk tonu seçici" aria-valuemin="0" aria-valuemax="360">
+    <div class="hue-track"></div>
+    <div class="hthumb" id="hthumb"></div>
+  </div>
+
+  <div class="fields">
+    <div class="field hex">
+      <label class="label" for="hex">HEX</label>
+      <div class="box">
+        <input id="hex" spellcheck="false">
+        <button class="copy" id="copy" title="Panoya kopyala" aria-label="Panoya kopyala">
+          <svg class="cp" viewBox="0 0 24 24"><path d="M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z"/></svg>
+          <svg class="done" viewBox="0 0 24 24"><path d="M9 16.2 4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4L9 16.2z"/></svg>
+        </button>
+      </div>
+    </div>
+    <div class="row">
+      <div class="field"><label class="label" for="rgb">RGB</label><div class="box"><input id="rgb" spellcheck="false"></div></div>
+      <div class="field"><label class="label" for="cmyk">CMYK</label><div class="box"><input id="cmyk" spellcheck="false"></div></div>
+      <div class="field"><label class="label" for="hsv">HSV</label><div class="box"><input id="hsv" spellcheck="false"></div></div>
+      <div class="field"><label class="label" for="hsl">HSL</label><div class="box"><input id="hsl" spellcheck="false"></div></div>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  // Durum: HSV (h 0-360, s 0-1, v 0-1)
+  let H = 44, S = 0.988, V = 0.988;
+
+  const $ = id => document.getElementById(id);
+  const canvas = $('canvas'), ctx = canvas.getContext('2d');
+  const palette = $('palette'), pthumb = $('pthumb');
+  const hue = $('hue'), hthumb = $('hthumb'), swatch = $('swatch');
+  const inp = { hex: $('hex'), rgb: $('rgb'), cmyk: $('cmyk'), hsv: $('hsv'), hsl: $('hsl') };
+
+  // ---- Dönüşümler ----
+  const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+  function hsvToRgb(h, s, v) {
+    const f = n => { const k = (n + h / 60) % 6; return v - v * s * Math.max(0, Math.min(k, 4 - k, 1)); };
+    return [f(5), f(3), f(1)].map(x => Math.round(x * 255));
+  }
+  function rgbToHsv(r, g, b) {
+    r /= 255; g /= 255; b /= 255;
+    const max = Math.max(r, g, b), min = Math.min(r, g, b), d = max - min;
+    let h = 0;
+    if (d) {
+      if (max === r) h = ((g - b) / d) % 6;
+      else if (max === g) h = (b - r) / d + 2;
+      else h = (r - g) / d + 4;
+      h *= 60; if (h < 0) h += 360;
+    }
+    return [h, max ? d / max : 0, max];
+  }
+  function hsvToHsl(h, s, v) {
+    const l = v * (1 - s / 2);
+    const sl = (l === 0 || l === 1) ? 0 : (v - l) / Math.min(l, 1 - l);
+    return [h, sl, l];
+  }
+  function hslToHsv(h, s, l) {
+    const v = l + s * Math.min(l, 1 - l);
+    return [h, v ? 2 * (1 - l / v) : 0, v];
+  }
+  function rgbToCmyk(r, g, b) {
+    r /= 255; g /= 255; b /= 255;
+    const k = 1 - Math.max(r, g, b);
+    if (k === 1) return [0, 0, 0, 1];
+    return [(1 - r - k) / (1 - k), (1 - g - k) / (1 - k), (1 - b - k) / (1 - k), k];
+  }
+  function cmykToRgb(c, m, y, k) {
+    return [c, m, y].map(x => Math.round(255 * (1 - x) * (1 - k)));
+  }
+  const toHex = rgb => '#' + rgb.map(x => x.toString(16).padStart(2, '0')).join('');
+  const pct = x => Math.round(x * 100) + '%';
+  const nums = s => (s.match(/-?\d+(\.\d+)?/g) || []).map(Number);
+
+  // ---- Çizim ----
+  function sizeCanvas() {
+    const r = palette.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
+    canvas.width = Math.round(r.width * dpr);
+    canvas.height = Math.round(r.height * dpr);
+    drawPalette();
+    render(null);
+  }
+  function drawPalette() {
+    const w = canvas.width, h = canvas.height;
+    ctx.fillStyle = `hsl(${H},100%,50%)`;
+    ctx.fillRect(0, 0, w, h);
+    const white = ctx.createLinearGradient(0, 0, w, 0);
+    white.addColorStop(0, '#fff'); white.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = white; ctx.fillRect(0, 0, w, h);
+    const black = ctx.createLinearGradient(0, 0, 0, h);
+    black.addColorStop(0, 'rgba(0,0,0,0)'); black.addColorStop(1, '#000');
+    ctx.fillStyle = black; ctx.fillRect(0, 0, w, h);
+  }
+
+  // skip: güncellemede kullanıcının yazdığı alanı ezmemek için
+  function render(skip) {
+    const rgb = hsvToRgb(H, S, V), css = `rgb(${rgb.join(', ')})`;
+    swatch.style.backgroundColor = css;
+    pthumb.style.backgroundColor = css;
+    pthumb.style.left = (S * 100) + '%';
+    pthumb.style.top = ((1 - V) * 100) + '%';
+    hthumb.style.left = (H / 360 * 100) + '%';
+    hthumb.style.backgroundColor = `hsl(${H},100%,50%)`;
+    hue.setAttribute('aria-valuenow', Math.round(H));
+
+    const [c, m, y, k] = rgbToCmyk(...rgb);
+    const [, sl, l] = hsvToHsl(H, S, V);
+    const vals = {
+      hex: toHex(rgb),
+      rgb: rgb.join(', '),
+      cmyk: [c, m, y, k].map(pct).join(', '),
+      hsv: `${Math.round(H)}°, ${pct(S)}, ${pct(V)}`,
+      hsl: `${Math.round(H)}°, ${pct(sl)}, ${pct(l)}`
+    };
+    for (const key in inp) {
+      if (key !== skip) inp[key].value = vals[key];
+      inp[key].parentElement.classList.remove('err');
+    }
+  }
+
+  // ---- Sürükleme ----
+  function drag(el, onMove) {
+    el.addEventListener('pointerdown', e => {
+      e.preventDefault();
+      el.setPointerCapture(e.pointerId);
+      onMove(e);
+      const move = ev => onMove(ev);
+      const up = () => { el.removeEventListener('pointermove', move); el.removeEventListener('pointerup', up); };
+      el.addEventListener('pointermove', move);
+      el.addEventListener('pointerup', up);
+    });
+  }
+  drag(palette, e => {
+    const r = palette.getBoundingClientRect();
+    S = clamp((e.clientX - r.left) / r.width, 0, 1);
+    V = 1 - clamp((e.clientY - r.top) / r.height, 0, 1);
+    render(null);
+  });
+  drag(hue, e => {
+    const r = hue.getBoundingClientRect();
+    H = clamp((e.clientX - r.left) / r.width, 0, 1) * 360;
+    drawPalette(); render(null);
+  });
+  hue.addEventListener('keydown', e => {
+    const step = e.shiftKey ? 10 : 1;
+    if (e.key === 'ArrowRight' || e.key === 'ArrowUp') H = Math.min(360, H + step);
+    else if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') H = Math.max(0, H - step);
+    else return;
+    e.preventDefault(); drawPalette(); render(null);
+  });
+
+  // ---- Elle giriş ----
+  const parsers = {
+    hex(s) {
+      let t = s.trim().replace(/^#/, '');
+      if (/^[0-9a-f]{3}$/i.test(t)) t = t.split('').map(x => x + x).join('');
+      if (!/^[0-9a-f]{6}$/i.test(t)) return null;
+      return rgbToHsv(...[0, 2, 4].map(i => parseInt(t.substr(i, 2), 16)));
+    },
+    rgb(s) {
+      const n = nums(s); if (n.length !== 3 || n.some(x => x < 0 || x > 255)) return null;
+      return rgbToHsv(...n.map(Math.round));
+    },
+    cmyk(s) {
+      const n = nums(s); if (n.length !== 4 || n.some(x => x < 0 || x > 100)) return null;
+      return rgbToHsv(...cmykToRgb(...n.map(x => x / 100)));
+    },
+    hsv(s) {
+      const n = nums(s); if (n.length !== 3 || n[0] < 0 || n[0] > 360 || n[1] < 0 || n[1] > 100 || n[2] < 0 || n[2] > 100) return null;
+      return [n[0], n[1] / 100, n[2] / 100];
+    },
+    hsl(s) {
+      const n = nums(s); if (n.length !== 3 || n[0] < 0 || n[0] > 360 || n[1] < 0 || n[1] > 100 || n[2] < 0 || n[2] > 100) return null;
+      return hslToHsv(n[0], n[1] / 100, n[2] / 100);
+    }
+  };
+  for (const key in inp) {
+    const el = inp[key];
+    el.addEventListener('input', () => {
+      const r = parsers[key](el.value);
+      if (!r) { el.parentElement.classList.add('err'); return; }
+      const keepHue = r[1] === 0 || r[2] === 0; // gri/siyahta tonu koru
+      if (!keepHue) H = r[0];
+      S = r[1]; V = r[2];
+      drawPalette(); render(key);
+    });
+    el.addEventListener('blur', () => render(null));
+    el.addEventListener('keydown', e => { if (e.key === 'Enter') el.blur(); });
+  }
+
+  // ---- Kopyala / Paylaş ----
+  const copyBtn = $('copy');
+  copyBtn.addEventListener('click', async () => {
+    const text = inp.hex.value;
+    try { await navigator.clipboard.writeText(text); }
+    catch { inp.hex.select(); document.execCommand('copy'); }
+    copyBtn.classList.add('ok');
+    setTimeout(() => copyBtn.classList.remove('ok'), 1500);
+  });
+  $('share').addEventListener('click', async () => {
+    const text = `${inp.hex.value} — rgb(${inp.rgb.value})`;
+    if (navigator.share) { try { await navigator.share({ title: 'Renk seçici', text }); } catch {} }
+    else { try { await navigator.clipboard.writeText(text); } catch {} }
+  });
+
+  new ResizeObserver(sizeCanvas).observe(palette);
+  sizeCanvas();
+})();
+</script>
+</body>
+</html>
